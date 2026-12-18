@@ -1,16 +1,15 @@
 #include <iostream>
 #include <string>
-#include <filesystem>
 #include <algorithm>
 
 #include <ncurses.h>
 
-#include "toml.hpp"
 #include "statement_importer.hpp"
 #include "table.hpp"
 #include "table_array.hpp"
 #include "table_view_array.hpp"
 #include "prompt.hpp"
+#include "config.hpp"
 #include "input.hpp"
 #include "formatter.hpp"
 
@@ -20,66 +19,19 @@ int main(int argc, char* argv[]) {
     exit(0);
   }
 
-#ifdef DEBUG
-  std::filesystem::path configFile{std::filesystem::current_path() / CONF};
-
-  if (!std::filesystem::exists(configFile)) {
-    std::cerr << "Error: Could not find config file at path ";
-    std::cerr << configFile << '\n';
-    return 1;
-  }
-#else
-  // Define config file and transaction map file paths
-  std::filesystem::path configFile;
-  if (char const* home = std::getenv("HOME")) {
-    configFile = std::filesystem::path{home} / CONF;
-  } else {
-    std::cerr << "Error: User's $HOME environment variable is not set\n";
+  try {
+    Config::instance();
+  } catch (std::runtime_error e) {
+    std::cerr << e.what();
     return 1;
   }
 
-  // If no config file exists at the expected path, attempt to copy the sample
-  // config file that was installed along with the program
-  if (!std::filesystem::exists(configFile)) {
-    std::filesystem::path sampleConfigFile{SAMPLE_CONF};
-    std::cerr << "Info: Could not find config file at path " << configFile;
-    std::cerr << ", attempting to copy sample config file from ";
-    std::cerr << sampleConfigFile << '\n';
-    if (std::filesystem::exists(sampleConfigFile)) {
-      if (!std::filesystem::exists(configFile.parent_path())) {
-	try {
-	  std::filesystem::create_directories(configFile.parent_path());
-	} catch (std::filesystem::filesystem_error const& e) {
-	  std::cerr << "Error: Unable to create config file parent directory - ";
-	  std::cerr << e.what() << '\n';
-	  return 1;
-	}
-      }
-
-      try {
-	std::filesystem::copy_file(sampleConfigFile, configFile);
-      } catch (std::filesystem::filesystem_error const& e) {
-	std::cerr << "Error: Unable to copy sample config file - ";
-	std::cerr << e.what() << '\n';
-	return 1;
-      }
-    } else {
-      std::cerr << "Error: Could not find sample config file at path ";
-      std::cerr << sampleConfigFile << '\n';
-      return 1;
-    }
-  }
-#endif
-
-  toml::table const config = toml::parse_file(configFile.string());
-  std::string dateFormat = config["date_format"].value_or("");
-  StatementImporter importer{config};
+  StatementImporter importer;
 
   TableArray tableArray;
   for (int i = 1; i < argc; i++) {
     std::string statement{argv[i]};
-    Descriptor descriptor = importer.descriptor(statement);
-    tableArray.push_back(Table{statement, dateFormat, descriptor});
+    tableArray.push_back(Table{statement, importer.descriptor(statement)});
   }
   // Increment iterator to skip header when sorting rows in table
   for (auto& table : tableArray) std::sort(++table.begin(), table.end());
@@ -117,15 +69,14 @@ int main(int argc, char* argv[]) {
   TableViewArray tableViewArray{tableArray, tableContent};
   Prompt prompt{promptContent};
 
-  std::string accountsFile = config["ledger_accounts"].value_or("");
-  Input input{tableViewArray, prompt, accountsFile};
+  Input input{tableViewArray, prompt, Config::instance().ledgerAccounts()};
 
   input.evaluate();
 
   // Open the output file and append Ledger-formatted transactions from tables
-  std::string outputFile{config["output"]["file"].value_or("")};
+  std::string outputFile{Config::instance().outputFile()};
   std::ofstream ledgerOutput{outputFile, std::ios_base::app};
-  ledgerOutput << Formatter{tableArray, *config["output"]["format"].as_table()};
+  ledgerOutput << Formatter{tableArray};
 
   delwin(tableContent);
   delwin(promptBorder);

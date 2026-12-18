@@ -1,8 +1,8 @@
 #include "table.hpp"
 
 // TODO: Sort table after CSV file is loaded
-Table::Table(std::string statement, std::string globalDateFormat, Descriptor
-    descriptor) : globalDateFormat{globalDateFormat}, descriptor(descriptor) {
+Table::Table(std::string statement, Descriptor descriptor) :
+    descriptor(descriptor) {
   std::ifstream inputStream{statement};
   if (!inputStream.is_open()) {
     throw std::runtime_error("Error: Could not open file " + statement);
@@ -36,7 +36,7 @@ Table::Table(std::string statement, std::string globalDateFormat, Descriptor
 
   // For dynamic formatting string lookup in updateWidth function
   formatting = std::vector<std::string>(rows[0].size());
-  formatting[descriptor.dateColumn] = globalDateFormat;
+  formatting[descriptor.dateColumn] = Config::instance().dateFormat();
   formatting[descriptor.debitColumn] = descriptor.debitFormat;
   formatting[descriptor.creditColumn] = descriptor.creditFormat;
   struct Row::Metadata metadata = {

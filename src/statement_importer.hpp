@@ -8,6 +8,8 @@
 
 #include "toml.hpp"
 
+#include "config.hpp"
+
 struct Descriptor {
   enum AccountKind {DEBIT, CREDIT};
   std::string identifier;
@@ -25,7 +27,7 @@ struct Descriptor {
 
 class StatementImporter {
 public:
-  StatementImporter(toml::table const& configs);
+  StatementImporter();
   Descriptor descriptor(std::string statementFile);
 private:
   std::vector<int> arrayToVector(const toml::array* array);

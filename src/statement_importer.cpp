@@ -2,7 +2,6 @@
 
 namespace {
   namespace Key {
-    constexpr std::string accountsArray = "accounts";
     constexpr std::string identifier = "identifier";
     constexpr std::string ledgerSource = "ledger_source";
     constexpr std::string normalBalance = "normal_balance";
@@ -22,16 +21,10 @@ namespace {
   }
 }
 
-StatementImporter::StatementImporter(toml::table const& configs) {
-  // Retrieve per-account config info
-  toml::node_view<const toml::node> accounts = configs[Key::accountsArray];
-  if (!accounts.is_array_of_tables()) {
-    throw std::runtime_error("No array of tables found in configuration file");
-  }
-
+StatementImporter::StatementImporter() {
   // Iterate through each account's config table and copy values into
   // intermediate representation
-  for (const toml::node& node : *accounts.as_array()) {
+  for (const toml::node& node : Config::instance().accounts()) {
     const toml::table& table = *node.as_table();
     std::string identifier = table[Key::identifier].value_or("");
     identifiers.push_back(identifier);

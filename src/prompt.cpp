@@ -29,8 +29,7 @@ Prompt::~Prompt() {
   delwin(fieldWindow);
 }
 
-void Prompt::amountPrompt(float amount, Row row,
-    std::string hint) {
+void Prompt::amountPrompt(Amount amount, Row row, std::string hint) {
   if (amount >= 0) debitPrompt(row);
   else creditPrompt(row);
 

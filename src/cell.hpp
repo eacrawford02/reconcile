@@ -7,6 +7,7 @@
 #include <chrono>
 #include <format>
 
+#include "amount.hpp"
 #include "date.h"
 
 template<typename T, typename... Ts>
@@ -177,8 +178,6 @@ private:
   std::size_t emptyType() { return typeid(void).hash_code(); }
 };
 
-using Amount = int64_t;
-
 class Cell : GenericCell<std::string, Amount, std::chrono::year_month_day> {
 public:
   using GenericCell::GenericCell;
@@ -209,14 +208,19 @@ inline Amount Cell::as<Amount>(std::string parse) const {
     int amountStart = parse.find('{');
     std::string prefix = parse.substr(0, amountStart);
     std::string suffix = parse.substr(parse.find('}') + 1);
+    // Note that if the prefix/suffix is an empty string, std::string::find will
+    // not return npos (will instead return index 0) and the prefix/suffix will
+    // be considered "found" so that the following if condition will be
+    // satisfied
     bool prefixFound = value.find(prefix) != std::string::npos;
     bool suffixFound = value.find(suffix) != std::string::npos;
 
     if (prefixFound && suffixFound) {
       int suffixSize = parse.size() - parse.find('}') - 1;
-      int valueSuffixStart = value.size() - suffixSize;
-      float amount = std::stof(value.substr(amountStart, valueSuffixStart));
-      return amount * 100;
+      int valueSuffixStart = value.size() - amountStart - suffixSize;
+      // Value without any prefixes or suffixes (e.g., '$')
+      value = value.substr(amountStart, valueSuffixStart);
+      return value;
     } else {
       throw std::runtime_error("Error parsing \"" + value + "\": invalid "
 			       "amount parse string \"" + parse + "\"");
@@ -251,8 +255,13 @@ inline std::string Cell::as<std::string>(std::string format) const {
   } else if (typeID == typeid(Amount).hash_code()) {
     // Format amount
     auto contents = *reinterpret_cast<Amount const*>(buffer);
-    float amountFloatingPoint = static_cast<float>(contents) / 100;
-    return std::vformat(format, std::make_format_args(amountFloatingPoint));
+    int amountStart = format.find('{');
+    std::string prefix = format.substr(0, amountStart);
+    std::string suffix = format.substr(format.find('}') + 1);
+    // In short, Amount formatting must be the inverse of Amount parsing, i.e.,
+    // the format string must be identical to the parse string. For a more
+    // detailed explanation, see the comment in Amount::operator std::string
+    return prefix + static_cast<std::string>(contents) + suffix;
   } else if (typeID == typeid(std::chrono::year_month_day).hash_code()) {
     // Format date
     auto contents(*reinterpret_cast<std::chrono::year_month_day

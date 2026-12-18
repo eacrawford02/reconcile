@@ -7,6 +7,7 @@
 
 #include <ncurses.h>
 
+#include "amount.hpp"
 #include "table_view_array.hpp"
 #include "prompt.hpp"
 #include "autocomplete.hpp"

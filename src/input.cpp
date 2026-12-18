@@ -145,11 +145,11 @@ void Input::promptAfterScroll() {
 }
 
 void Input::recordSplit(std::string input) {
-  int residual;// = std::stof(input) * 100;
+  Amount residual;// = std::stof(input) * 100;
   // FIXME: uncomment above line, remove try-catch once ncurses validation bug
   // is fixed
   try {
-    residual = std::stof(input) * 100;
+    residual = Amount(input);
   } catch (const std::exception& e) {
     state = SPLIT; // Let the user re-attempt to enter valid input
     return;

@@ -7,6 +7,7 @@
 #include <ncurses.h>
 #include <form.h>
 
+#include "amount.hpp"
 #include "row.hpp"
 
 class Prompt {
@@ -14,7 +15,7 @@ public:
   enum Type {TAB, ENTER};
   Prompt(WINDOW* window);
   ~Prompt();
-  void amountPrompt(float amount, Row row, std::string hint = "");
+  void amountPrompt(Amount amount, Row row, std::string hint = "");
   void splitPrompt(Row row);
   Type response(std::string& value);
   void writeField(std::string contents);

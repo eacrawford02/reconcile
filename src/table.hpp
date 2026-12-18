@@ -6,7 +6,9 @@
 #include <fstream>
 #include <stdexcept>
 #include <chrono>
+#include <locale>
 
+#include "config.hpp"
 #include "statement_importer.hpp"
 #include "row.hpp"
 
@@ -14,8 +16,7 @@ class Table {
 public:
   typedef std::vector<Row>::iterator Iterator;
   typedef std::vector<Row>::const_iterator ConstIterator;
-  Table(std::string statement, std::string globalDateFormat, Descriptor
-      descriptor);
+  Table(std::string statement, Descriptor descriptor);
   int length() const;
   int width() const;
   Row& operator[](int index);
@@ -41,7 +42,6 @@ public:
   std::vector<int> const& displayColumns();
 private:
   void updateWidth(int column, std::string existing, std::string value);
-  std::string globalDateFormat;
   Descriptor descriptor;
   std::vector<int> columnWidths;
   std::vector<std::string> formatting;

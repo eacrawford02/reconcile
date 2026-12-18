@@ -2,17 +2,15 @@
 
 // Pass tables by value to isolate amountAlignment calculation from changes that
 // may be made to tables outside of this class
-Formatter::Formatter(TableArray tables, toml::table const& format) :
-    tables{tables} {
-  locale = format["locale"].value_or("");
+Formatter::Formatter(TableArray tables) : tables{tables} {
   // In this case we use direct-initialization (i.e., ()) instead of
   // list-initialization (i.e., {}) to avoid calling std::basic_string's
   // std::initializer_list constructor, which would treat both arguments as
   // characters to construct the string with. This is not the constructor we
   // want to use, and has the added downside of creating a string with (likely)
   // a non-printable ASCII character due to the first argument being an integer
-  indentation = std::string(format["indentation"].value_or(4), ' ');
-  margin = std::string(format["margin "].value_or(8), ' ');
+  indentation = std::string(Config::instance().outputIndentation(), ' ');
+  margin = std::string(Config::instance().outputMargin(), ' ');
 
   // Determine the column against which amounts should be aligned in the ledger
   // output based off of the widest source/destination string across all tables
@@ -84,7 +82,7 @@ void Formatter::formatRow(std::ostream& out, Table const& table, int index)
     const {
   Table::ConstIterator iterator = table.cbegin() + index;
 
-  out.imbue(std::locale(locale));
+  out.imbue(std::locale()); // Defaults to locale set by std::locale::global
   out << std::showbase; // Show dollar sign when reporting amount
   out << table.getDate(iterator) << ' ';
 
@@ -123,14 +121,14 @@ void Formatter::formatRow(std::ostream& out, Table const& table, int index)
     out << "* ";
     out << table.getPayee(iterator) << '\n';
     out << indentation << positiveAccount << padding;
-    out << margin << std::put_money(amount) << '\n';
+    out << margin << std::put_money(static_cast<int64_t>(amount)) << '\n';
     out << indentation << elidedAccount;
   } else {
     padding.append(amountAlignment - table.getAccount().size(), ' ');
     out << "! ";
     out << table.getPayee(iterator) << '\n';
     out << indentation << table.getAccount() << padding;
-    out << margin  << std::put_money(amount);
+    out << margin  << std::put_money(static_cast<int64_t>(amount));
   }
   out << '\n';
 }

@@ -5,23 +5,19 @@
 #include <string>
 #include <algorithm>
 #include <ostream>
-#include <locale>
-#include <iomanip>
 
-#include "toml.hpp"
-
+#include "config.hpp"
 #include "table.hpp"
 #include "table_array.hpp"
 #include "statement_importer.hpp"
 
 class Formatter {
 public:
-  Formatter(TableArray tables, toml::table const& format);
+  Formatter(TableArray tables);
   friend std::ostream& operator<<(std::ostream& out, Formatter const&
       formatter);
 private:
   TableArray tables;
-  std::string locale;
   std::string indentation;
   std::string margin;
   int amountAlignment;
