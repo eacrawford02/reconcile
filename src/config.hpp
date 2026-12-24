@@ -24,6 +24,7 @@ public:
   std::string dateFormat() const;
   std::string ledgerAccounts() const;
   std::string outputFile() const;
+  std::string outputDateFormat() const;
   int outputIndentation() const;
   int outputMargin() const;
   toml::array accounts() const;

@@ -11,6 +11,7 @@
 #include "prompt.hpp"
 #include "config.hpp"
 #include "input.hpp"
+#include "ledger_stream.hpp"
 #include "formatter.hpp"
 
 int main(int argc, char* argv[]) {
@@ -73,9 +74,9 @@ int main(int argc, char* argv[]) {
 
   input.evaluate();
 
-  // Open the output file and append Ledger-formatted transactions from tables
+  // Open the output file and insert Ledger-formatted transactions from tables
   std::string outputFile{Config::instance().outputFile()};
-  std::ofstream ledgerOutput{outputFile, std::ios_base::app};
+  LedgerStream ledgerOutput{outputFile, Config::instance().outputDateFormat()};
   ledgerOutput << Formatter{tableArray};
 
   delwin(tableContent);

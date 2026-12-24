@@ -66,6 +66,10 @@ std::string Config::outputFile() const {
   return table["output"]["file"].value_or("");
 }
 
+std::string Config::outputDateFormat() const {
+  return table["output"]["format"]["date_format"].value_or("");
+}
+
 int Config::outputIndentation() const {
   return table["output"]["format"]["indentation"].value_or(4);
 }

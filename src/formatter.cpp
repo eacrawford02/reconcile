@@ -23,7 +23,7 @@ Formatter::Formatter(TableArray tables) : tables{tables} {
   }
 }
 
-std::ostream& operator<<(std::ostream& out, Formatter const& formatter) {
+LedgerStream& operator<<(LedgerStream& out, Formatter const& formatter) {
   TableArray const& tables = formatter.tables;
 
   // Create vector of indices used to index both the tables and tableIndices
@@ -59,7 +59,9 @@ std::ostream& operator<<(std::ostream& out, Formatter const& formatter) {
     // smallest (i.e., earliest) date
     int index;
     index = *std::min_element(indices.begin(), indices.end(), compare);
-    formatter.formatRow(out, tables[index], tableIndices[index]);
+
+    std::ostringstream transaction;
+    formatter.formatRow(transaction, tables[index], tableIndices[index]);
 
     // Each table will only hit this condition once since the following cursor
     // increment will put the table's cursor at its end and thus the table
@@ -69,7 +71,9 @@ std::ostream& operator<<(std::ostream& out, Formatter const& formatter) {
     // never double-decremented
     if (tableIndices[index] == (tables[index].length() - 1)) remaining--;
 
-    if (remaining > 0) out << '\n';
+    auto iterator = tables[index].cbegin() + tableIndices[index];
+    out.insert(tables[index].getDate(iterator), transaction.str());
+
     tableIndices[index]++;
   }
   return out;
@@ -78,13 +82,18 @@ std::ostream& operator<<(std::ostream& out, Formatter const& formatter) {
 // TODO: Change name to formatTransaction(?) Add formatPosting function to
 // format a row that's been split as a compository posting in a single
 // transaction (will require tracking which rows in a table have been split)
-void Formatter::formatRow(std::ostream& out, Table const& table, int index)
-    const {
+void Formatter::formatRow(std::ostringstream& transaction, Table const& table,
+			  int index) const {
   Table::ConstIterator iterator = table.cbegin() + index;
 
-  out.imbue(std::locale()); // Defaults to locale set by std::locale::global
-  out << std::showbase; // Show dollar sign when reporting amount
-  out << table.getDate(iterator) << ' ';
+  transaction.imbue(std::locale()); // Defaults to locale set by
+				    // std::locale::global
+  transaction << std::showbase; // Show dollar sign when reporting amount
+  // FIXME: replace date library with std::chrono once Clang C++20 Calendar
+  // extenstion is complete
+  auto d = date::year_month_day{std::chrono::sys_days{table.getDate(iterator)}};
+  std::string date = date::format(Config::instance().outputDateFormat(), d);
+  transaction << date << ' ';
 
   std::string padding;
   Amount amount = table.amount(iterator);
@@ -118,17 +127,17 @@ void Formatter::formatRow(std::ostream& out, Table const& table, int index)
     }
 
     padding.append(amountAlignment - positiveAccount.size(), ' ');
-    out << "* ";
-    out << table.getPayee(iterator) << '\n';
-    out << indentation << positiveAccount << padding;
-    out << margin << std::put_money(static_cast<int64_t>(amount)) << '\n';
-    out << indentation << elidedAccount;
+    transaction << "* ";
+    transaction << table.getPayee(iterator) << '\n';
+    transaction << indentation << positiveAccount << padding;
+    transaction << margin << std::put_money(static_cast<int64_t>(amount));
+    transaction << '\n' << indentation << elidedAccount;
   } else {
     padding.append(amountAlignment - table.getAccount().size(), ' ');
-    out << "! ";
-    out << table.getPayee(iterator) << '\n';
-    out << indentation << table.getAccount() << padding;
-    out << margin  << std::put_money(static_cast<int64_t>(amount));
+    transaction << "! ";
+    transaction << table.getPayee(iterator) << '\n';
+    transaction << indentation << table.getAccount() << padding;
+    transaction << margin  << std::put_money(static_cast<int64_t>(amount));
   }
-  out << '\n';
+  transaction << "\n\n";
 }
